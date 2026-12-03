@@ -46,7 +46,14 @@ SPDX-License-Identifier = "BSD-3-Clause"
 
 # Project documentation.
 [[annotations]]
-path = ["README.md", "docs/ARCHITECTURE.md"]
+path = ["README.md", "docs/ARCHITECTURE.md", "docs/PROTOCOL.md"]
+precedence = "closest"
+SPDX-FileCopyrightText = "2026 The Samare authors"
+SPDX-License-Identifier = "GPL-3.0-or-later"
+
+# Test vectors of the protocol (JSON has no comments).
+[[annotations]]
+path = "docs/vectors/*.json"
 precedence = "closest"
 SPDX-FileCopyrightText = "2026 The Samare authors"
 SPDX-License-Identifier = "GPL-3.0-or-later"
