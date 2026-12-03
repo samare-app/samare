@@ -7,6 +7,7 @@
 
 pub mod contact_card;
 pub mod identity;
+pub mod packet;
 
 /// Version of the core library.
 pub fn version() -> &'static str {
