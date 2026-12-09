@@ -5,6 +5,12 @@
 
 # Rust
 /core/target/
+# Fuzzing: build output, working corpus, crashes and coverage. Only
+# core/fuzz/regressions/ is committed.
+/core/fuzz/target/
+/core/fuzz/corpus/
+/core/fuzz/artifacts/
+/core/fuzz/coverage/
 
 # Editors and OS
 .idea/

@@ -1,0 +1,76 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# Fuzz targets of the core, in a workspace of their own: libfuzzer-sys never
+# enters the core's Cargo.lock nor its dependency checks. See README.md.
+
+[package]
+name = "samare-fuzz"
+version = "0.0.0"
+edition = "2024"
+license = "GPL-3.0-or-later"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+[workspace]
+
+[lints.rust]
+unsafe_code = "deny"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+
+[features]
+default = ["libfuzzer"]
+# Only the fuzz targets link libFuzzer. `cargo test --no-default-features`
+# replays seeds and regressions on the stable toolchain without it.
+libfuzzer = ["dep:libfuzzer-sys"]
+
+[dependencies]
+libfuzzer-sys = { version = "0.4.13", optional = true }
+samare-core = { path = "../samare-core" }
+serde_json = "1.0.157"
+
+# Every target is built with debug assertions and overflow checks: an integer
+# overflow counts as a crash.
+[profile.release]
+debug-assertions = true
+overflow-checks = true
+
+[[bin]]
+name = "contact_card_bytes"
+path = "fuzz_targets/contact_card_bytes.rs"
+required-features = ["libfuzzer"]
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "contact_card_link"
+path = "fuzz_targets/contact_card_link.rs"
+required-features = ["libfuzzer"]
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "packet_header"
+path = "fuzz_targets/packet_header.rs"
+required-features = ["libfuzzer"]
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "plaintext"
+path = "fuzz_targets/plaintext.rs"
+required-features = ["libfuzzer"]
+test = false
+doc = false
+bench = false
+
+# Writes the seeds of every target into corpus/<target>/. An example, so
+# that `cargo fuzz build` does not try to link it with libFuzzer.
+[[example]]
+name = "seeds"

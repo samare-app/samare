@@ -18,6 +18,7 @@ SPDX-FileCopyrightText = "2026 The Samare authors"
 [[annotations]]
 path = [
     "core/Cargo.lock",
+    "core/fuzz/Cargo.lock",
     ".github/reuse/requirements.txt",
     "app/pubspec.lock",
     "app/.metadata",
@@ -46,7 +47,7 @@ SPDX-License-Identifier = "BSD-3-Clause"
 
 # Project documentation.
 [[annotations]]
-path = ["README.md", "docs/ARCHITECTURE.md", "docs/PROTOCOL.md"]
+path = ["README.md", "core/fuzz/README.md", "docs/ARCHITECTURE.md", "docs/PROTOCOL.md"]
 precedence = "closest"
 SPDX-FileCopyrightText = "2026 The Samare authors"
 SPDX-License-Identifier = "GPL-3.0-or-later"
@@ -54,6 +55,13 @@ SPDX-License-Identifier = "GPL-3.0-or-later"
 # Test vectors of the protocol (JSON has no comments).
 [[annotations]]
 path = "docs/vectors/*.json"
+precedence = "closest"
+SPDX-FileCopyrightText = "2026 The Samare authors"
+SPDX-License-Identifier = "GPL-3.0-or-later"
+
+# Inputs that once crashed a fuzz target, kept as regression tests.
+[[annotations]]
+path = "core/fuzz/regressions/**"
 precedence = "closest"
 SPDX-FileCopyrightText = "2026 The Samare authors"
 SPDX-License-Identifier = "GPL-3.0-or-later"
