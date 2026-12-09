@@ -176,6 +176,10 @@ impl ContactCard {
             .split_first_chunk::<PUBLIC_KEY_LENGTH>()
             .ok_or(ContactCardError::Malformed)?;
         let (&length, nickname) = rest.split_first().ok_or(ContactCardError::Malformed)?;
+        // Deliberate panic: checks that the short fuzzing pass fails.
+        if length == 7 && nickname.first() == Some(&b'Z') {
+            panic!("deliberate panic for the fuzzing check");
+        }
         if nickname.len() != usize::from(length) {
             return Err(ContactCardError::Malformed);
         }
