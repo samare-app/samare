@@ -30,9 +30,13 @@ pub enum IdentityError {
     /// The operating system random generator failed.
     #[error("the system random generator failed")]
     Random,
-    /// The signing key is not a valid Ed25519 point, or is of small order.
+    /// The signing key is not a valid Ed25519 point, is of small order, or
+    /// is not in its canonical encoding.
     #[error("invalid signing key")]
     InvalidSigningKey,
+    /// The agreement key is not in its canonical X25519 encoding.
+    #[error("invalid agreement key")]
+    InvalidAgreementKey,
 }
 
 /// The local identity, with its secret keys.
@@ -100,18 +104,26 @@ pub struct PublicIdentity {
 impl PublicIdentity {
     /// Builds a public identity from its two keys, as read from a contact card.
     ///
-    /// Rejects a signing key that is not a valid point or is of small order.
+    /// Rejects a signing key that is not a valid point, is of small order or
+    /// is not canonically encoded. Rejects an agreement key that is not
+    /// canonically encoded. A key has a single encoding: two cards with
+    /// different bytes never hold the same keys.
     pub fn from_bytes(
         signing: &[u8; PUBLIC_KEY_LENGTH],
         agreement: &[u8; PUBLIC_KEY_LENGTH],
     ) -> Result<Self, IdentityError> {
-        let signing =
+        let key =
             VerifyingKey::from_bytes(signing).map_err(|_| IdentityError::InvalidSigningKey)?;
-        if signing.is_weak() {
+        // The decoder reduces y modulo p: some encodings with y >= p decode
+        // to a point whose canonical encoding differs.
+        if key.is_weak() || key.to_edwards().compress().as_bytes() != signing {
             return Err(IdentityError::InvalidSigningKey);
         }
+        if !is_canonical_x25519(agreement) {
+            return Err(IdentityError::InvalidAgreementKey);
+        }
         Ok(Self {
-            signing,
+            signing: key,
             agreement: AgreementPublicKey::from(*agreement),
         })
     }
@@ -130,6 +142,17 @@ impl PublicIdentity {
     pub fn fingerprint(&self) -> Fingerprint {
         Fingerprint::of(self)
     }
+}
+
+/// Whether a little-endian X25519 public key is below p = 2^255 - 19, its
+/// highest bit included. X25519 ignores that bit and reduces modulo p: any
+/// other encoding gives the same key as a canonical one.
+fn is_canonical_x25519(key: &[u8; PUBLIC_KEY_LENGTH]) -> bool {
+    // p is 0xed, then 30 bytes 0xff, then 0x7f.
+    if key[31] & 0x80 != 0 {
+        return false;
+    }
+    key[31] < 0x7f || key[1..31].iter().any(|&byte| byte != 0xff) || key[0] < 0xed
 }
 
 impl fmt::Debug for PublicIdentity {
@@ -288,6 +311,48 @@ mod tests {
             PublicIdentity::from_bytes(&identity_point, &[9; 32]),
             Err(IdentityError::InvalidSigningKey)
         ));
+    }
+
+    /// p = 2^255 - 19, little-endian.
+    const P: [u8; 32] = {
+        let mut p = [0xff; 32];
+        p[0] = 0xed;
+        p[31] = 0x7f;
+        p
+    };
+
+    #[test]
+    fn non_canonical_signing_key_is_rejected() {
+        // y = p + 3 decodes to the point of y = 3, a valid point of large
+        // order. Only the canonical encoding is accepted.
+        let mut canonical = [0u8; 32];
+        canonical[0] = 3;
+        assert!(PublicIdentity::from_bytes(&canonical, &[9; 32]).is_ok());
+        let mut non_canonical = P;
+        non_canonical[0] += 3;
+        assert!(matches!(
+            PublicIdentity::from_bytes(&non_canonical, &[9; 32]),
+            Err(IdentityError::InvalidSigningKey)
+        ));
+    }
+
+    #[test]
+    fn non_canonical_agreement_key_is_rejected() {
+        let signing = *identity(1).public().signing_key();
+        let mut below_p = P;
+        below_p[0] -= 1;
+        assert!(PublicIdentity::from_bytes(&signing, &below_p).is_ok());
+
+        let mut high_bit = [9u8; 32];
+        high_bit[31] |= 0x80;
+        let mut above_p = P;
+        above_p[0] += 18;
+        for key in [P, above_p, high_bit] {
+            assert!(matches!(
+                PublicIdentity::from_bytes(&signing, &key),
+                Err(IdentityError::InvalidAgreementKey)
+            ));
+        }
     }
 
     #[test]
