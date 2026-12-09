@@ -2,8 +2,9 @@
 #
 # Weekly update proposals. A release must be a week old before it is
 # proposed: a hijacked release is usually found and pulled within days.
-# The tools downloaded by the workflows (cargo-deny, zizmor, Zola, resvg)
-# and the Rust and Flutter versions are not covered: update them by hand.
+# The tools downloaded or built by the workflows (cargo-deny, cargo-fuzz,
+# zizmor, Zola, resvg) and the Rust and Flutter versions are not covered:
+# update them by hand.
 
 version: 2
 updates:
@@ -21,6 +22,17 @@ updates:
 
   - package-ecosystem: cargo
     directory: /core
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: build
+      include: scope
+
+  # The fuzz targets, a workspace of their own with its Cargo.lock.
+  - package-ecosystem: cargo
+    directory: /core/fuzz
     schedule:
       interval: weekly
     cooldown:
