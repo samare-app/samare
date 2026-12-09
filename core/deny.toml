@@ -30,6 +30,11 @@ allow = [
     "Unicode-3.0",
 ]
 confidence-threshold = 0.9
+# libFuzzer, bundled by libfuzzer-sys, is under NCSA. Only the fuzz targets
+# use it (core/fuzz), never the core.
+exceptions = [
+    { crate = "libfuzzer-sys", allow = ["NCSA"] },
+]
 
 [licenses.private]
 # The workspace's own crates (GPL-3.0-or-later, publish = false).
